@@ -2,7 +2,7 @@ import { initialmessage } from "@/lib/data";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText, Message } from "ai";
 
-export const GEMINI_MODELS = [
+const GEMINI_MODELS = [
   "gemini-2.5-flash-lite",
   "gemini-2.5-flash",
 ] as const;
