@@ -1,9 +1,14 @@
 import { initialmessage } from "@/lib/data";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { streamText,Message } from "ai";
+import { streamText, Message } from "ai";
+
+export const GEMINI_MODELS = [
+  "gemini-2.5-flash-lite",
+  "gemini-2.5-flash",
+] as const;
 
 const google = createGoogleGenerativeAI({
-  apiKey:process.env.GOOGLE_API_KEY
+  apiKey: process.env.GOOGLE_API_KEY,
 });
 
 export const runtime = "edge";
@@ -23,14 +28,30 @@ const buildgoogle = (messages: Message[]): Message[] => [
   })),
 ];
 
-export const POST=async(request: Request)=>{
+export const POST = async (request: Request) => {
   const { messages } = await request.json();
 
-  const stream = await streamText({
-    model: google("gemini-1.5-flash"),
-    messages: buildgoogle(messages),
-    temperature: 0.7,
-  });
+  for (const modelName of GEMINI_MODELS) {
+    try {
+      const result = streamText({
+        model: google(modelName),
+        messages: buildgoogle(messages),
+        temperature: 0.7,
+      });
+      console.log(`Result with model ${modelName}`);
+      return result.toDataStreamResponse({
+        getErrorMessage: (error) => {
+          console.error(`Model ${modelName} stream error:`, error);
+          return error instanceof Error ? error.message : String(error);
+        },
+      });
+    } catch {
+      console.error(`Model ${modelName} failed:`);
+      continue;
+    }
+  }
 
-  return stream.toDataStreamResponse();
-}
+  return new Response("All Gemini models failed or quota exceeded.", {
+    status: 429,
+  });
+};
